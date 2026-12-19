@@ -26,7 +26,7 @@ The number of dungeons completions required to win, even if you finish Halls of 
 ## Installation
 
 1. Follow the install and build instructions for AzerothCore and any modules you go with. Edit your config files as needed, see Important Notes below. 
-2. Grab the APWorld from [releases](), and install it with the "Install APWorld" option in the Archipelago Launcher.
+2. Grab the APWorld from [releases](https://github.com/GetBoofed/WrathoftheLichKingArchipelago/releases/latest), and install it with the "Install APWorld" option in the Archipelago Launcher.
 3. Open the new World of Warcraft WotLK Client in the AP Launcher. If it doesn't show up after install, restart the AP Launcher.
 4. Get in game on a fresh level 80, get in-game achievements and click the corresponding button in the "Checks" tab of the WoW AP client. If you have the Universal Tracker AP World installed, a tracker tab will automatically be added to the client.
 
