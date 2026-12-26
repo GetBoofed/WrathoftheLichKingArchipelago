@@ -1,4 +1,3 @@
-
 SECTIONS = {
     "Utgarde Keep": [1, 16],
     "The Nexus": [2, 17, 18, 19],
@@ -110,3 +109,23 @@ location_id_to_achievement_id: dict[int,int] = {}
 for ach_id, loc_ids in ACHIEVEMENT_ID_TO_LOCATION_ID.items():
     for loc_id in loc_ids:
         location_id_to_achievement_id[loc_id] = ach_id
+
+DEATHLINK_MESSAGES: list[str] = [
+    "{}'s corpse shall make a fine undead.",
+    "The cold did bother {} anyway.",
+    "{} died to the easiest boss.",
+    "{} did that one on purpose.",
+    "Tell the spirit healer {} is coming.",
+    "{} found out what the floor taste like.",
+    "{} thought they were Leroy Jenkins.",
+    "{} did not handle the many whelps.",
+    "{} was not prepared.",
+    "{} forgot to level their defence skill.",
+    "{} got distracted by the warlock's succubus.",
+    "{} needs a Valkyr.",
+    "{} forgot the mechanics of this fight.",
+    "{} fell off of Dalaran.",
+    "{} just lost 50 dkp.",
+    "{} has zugged their last zug.",
+    "{} was not saved by Gamen."
+]

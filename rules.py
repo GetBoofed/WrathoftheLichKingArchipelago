@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 from worlds.generic.Rules import add_rule, set_rule
 
 from .locations import dungeon_to_achievement_table
+from .items import items_to_create as dungeon_unlocks
 
 if TYPE_CHECKING:
     from .world import WorldofWarcraftWorld
@@ -15,6 +16,10 @@ def set_all_rules(world: WorldofWarcraftWorld) -> None:
     set_completion_condition(world)
 
 def set_all_entrance_rules(world: WorldofWarcraftWorld) -> None:
+    is_ut = getattr(world.multiworld, "generation_is_fake", False)
+    if is_ut:
+        return
+    
     player = world.player
     required = world.options.required_dungeons.value
 
@@ -64,11 +69,11 @@ def set_all_location_rules(world: WorldofWarcraftWorld) -> None:
 
 def set_completion_condition(world: WorldofWarcraftWorld) -> None:
     is_ut = getattr(world.multiworld, "generation_is_fake", False)
+
     if is_ut:
-        final_loc = ("We're Not Retreating; We're Advancing in a Different Direction." if world.options.hard_mode else "Heroic Halls of Reflection")
         world.multiworld.completion_condition[world.player] = lambda state:(
-            state.can_reach_location(final_loc, world.player) and 
-            state.has("Dungeon Completion", world.player, world.options.required_dungeons.value))
+            state.has_all(["Forge of Souls Unlock", "Pit of Saron Unlock", "Halls of Reflection Unlock"], world.player) and
+            state.has_from_list(dungeon_unlocks, world.player, world.options.required_dungeons.value))
     else:
         world.multiworld.completion_condition[world.player] = lambda state:(
             state.has("Victory Over the Lich King", world.player) and

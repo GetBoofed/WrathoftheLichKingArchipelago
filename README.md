@@ -1,8 +1,8 @@
 # World of Warcraft WotLK
 
-An early test AP World with no integration to the game yet.
+An early stage AP world.
 
-This is a heroic dungeon randomizer for WoW WotLK. You will start with a random dungeon unlocked. Each dungeon completion achievement, and optionally, hard mode achievements is a check location. New dungeon unlocks are items in the multiworld. Your goal objective is to complete a player specified number of dungeons and escape the Lich King in Halls of Reflection.
+This is a heroic dungeon randomizer for WoW WotLK. You will start with a random dungeon unlocked. Each dungeon completion achievement, and optionally, hard mode achievements are check locations. New dungeon unlocks are items in the multiworld. Your goal objective is to complete a player specified number of dungeons and escape the Lich King in Halls of Reflection.
 
 **The setup for this is game can be difficult and long, make sure you have knowledge on git cloning and building an app from source.**
 
@@ -14,6 +14,10 @@ Turning this option on will include all the "Hard Mode" achievements in the loca
 ### Required Dungeons
 The number of dungeons completions required to win, even if you finish Halls of Reflection early. This must be atleast 4 because your starting dungeon and base game WoW requires you to complete Forge of Souls -> Pit of Saron -> Halls of Reflection in that order. The lockout is the quests, not the dungeons themselves, so make sure to pickup the starting quest "Inside the Frozen Citadel" in Dalaran first. Solo games without hard mode active will pretty much always roll all 16 dungeons in logic regardless of this setting.
 
+### Deathlink
+
+Deathlink is functional! Which ever character uses the `.archi start` command is the one who sends deaths when they die, anyone else in the party is safe (for now). Recieving deathlinks on the other hand, kills your entire group.
+
 
 ## Required Software
 
@@ -21,14 +25,17 @@ The number of dungeons completions required to win, even if you finish Halls of 
 - A World of Warcraft WotLK client
 - [AzerothCore](https://www.azerothcore.org/)
 - [Playerbots](https://www.azerothcore.org/catalogue.html#/details/646926161) (needs a [custom fork](https://github.com/mod-playerbots/azerothcore-wotlk/tree/Playerbot) of AzerothCore), [Autobalance](https://www.azerothcore.org/catalogue.html#/details/76854669), or 4 friends
+- [Archipelago AzerothCore Module](https://github.com/GetBoofed/mod-archipelago) - This is tested to work with both normal and PlayerBot AzerothCore
 - Optionally [Universal Tracker](https://github.com/FarisTheAncient/Archipelago/releases/latest) for tracker support in the AP client
 
 ## Installation
 
-1. Follow the install and build instructions for AzerothCore and any modules you go with. Edit your config files as needed, see Important Notes below. 
+1. Follow the install and build instructions for AzerothCore and any modules you go with, including my [AP module](https://github.com/GetBoofed/mod-archipelago). Edit your config files as needed, see Important Notes below.
 2. Grab the APWorld from [releases](https://github.com/GetBoofed/WrathoftheLichKingArchipelago/releases/latest), and install it with the "Install APWorld" option in the Archipelago Launcher.
 3. Open the new World of Warcraft WotLK Client in the AP Launcher. If it doesn't show up after install, restart the AP Launcher.
-4. Get in game on a fresh level 80, get in-game achievements and click the corresponding button in the "Checks" tab of the WoW AP client. If you have the Universal Tracker AP World installed, a tracker tab will automatically be added to the client.
+4. Start your AzerothCore server. You should see both the server and the AP client report a successful connection.
+5. Get on a level 80 character, either a fresh one or one that has had its achievements reset. Use the `.archi start` command in-game to start sending and recieving checks. 
+6. If you have the Universal Tracker AP World installed, a tracker tab will automatically be added to the client.
 
 ## Important Notes
 
