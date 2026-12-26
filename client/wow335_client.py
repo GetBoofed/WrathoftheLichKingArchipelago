@@ -1,5 +1,7 @@
 import asyncio
+import random
 import sys
+import time
 from argparse import Namespace
 
 from kvui import GameManager #the client will not open if this isn't here, even if unused ¯\_(ツ)_/¯
@@ -24,14 +26,21 @@ class WoWWotLKCommandProcessor(ClientCommandProcessor):
         self.ctx.death_link_active = not self.ctx.death_link_active
         async_start(self.ctx.update_death_link(self.ctx.death_link_active), "set_deathlink")
         self.output(f"Death link has been {"enabled" if self.ctx.death_link_active else "disabled"}")
+        
 
 class WoWWotLKContext(SuperContext):
-    from .data import ACHIEVEMENT_ID_TO_LOCATION_ID
+    from .data import ACHIEVEMENT_ID_TO_LOCATION_ID, DEATHLINK_MESSAGES
 
     tags = {"AP"}
     command_processor = WoWWotLKCommandProcessor
     game = "World of Warcraft WotLK"
     items_handling = 0b111
+    game_comm_task = None
+    comm_server = None
+    writer = None
+    reader = None
+    message_queue = asyncio.Queue()
+
     finished_game = False
     hard_mode = False
     required_dungeons = 8
@@ -39,12 +48,20 @@ class WoWWotLKContext(SuperContext):
     goal_location_checked = False
     dungeon_completions = 0
 
+    DEATHLINK_ID = 999
+    VICTORY_ID = 1000
+
     def send_message_to_console(self, message):
-        self.command_processor.output(message)
+        self.command_processor(self).output(message)
 
     async def check_achievement_id(self, ach_id):
         ach_id = int(ach_id)
-        await self.check_locations(self.ACHIEVEMENT_ID_TO_LOCATION_ID.get(ach_id))
+        if ach_id == self.DEATHLINK_ID and self.death_link_active:
+            text: str = random.choice(self.DEATHLINK_MESSAGES)
+            await self.send_death(text.format(self.player_names[self.slot]))
+            return
+        if ach_id in self.ACHIEVEMENT_ID_TO_LOCATION_ID:
+            await self.check_locations(self.ACHIEVEMENT_ID_TO_LOCATION_ID[ach_id])
 
     async def check_victory(self):
         if self.finished_game:
@@ -60,9 +77,46 @@ class WoWWotLKContext(SuperContext):
         if self.goal_location_checked and self.dungeon_completions >= self.required_dungeons:
             self.finished_game = True
             await self.send_msgs([{"cmd": "StatusUpdate", "status": ClientStatus.CLIENT_GOAL}])
+            await self.message_queue.put(str(self.VICTORY_ID)+"\n")
 
     def refresh_gui(self):
         Clock.schedule_once(lambda dt: self.ui.disable_buttons())
+
+    async def game_comm(self):
+        self.comm_server = await asyncio.start_server(self.handle_comm_client, "0.0.0.0", 9876)
+
+        async with self.comm_server:
+            await self.comm_server.serve_forever()
+
+    async def handle_comm_client(self, reader, writer):
+        self.send_message_to_console("Azerothcore server has connected to this client.")
+        self.writer = writer
+        self.reader = reader
+        message_task = asyncio.create_task(self.wait_for_message())
+        queue_task = asyncio.create_task(self.wait_for_queue())
+        try:
+            done, pending = await asyncio.wait([message_task, queue_task], return_when=asyncio.FIRST_COMPLETED)
+            for task in done:
+                task.result()
+        finally:
+            message_task.cancel()
+            queue_task.cancel()
+            await asyncio.gather(message_task, queue_task)
+            writer.close()
+            await writer.wait_closed()
+
+    async def wait_for_message(self):
+        while True:
+            message = await self.reader.readline()
+            if not message:
+                break
+            await self.check_achievement_id(message.decode().strip())
+
+    async def wait_for_queue(self):
+        while True:
+            message = await self.message_queue.get()
+            self.writer.write(message.encode())
+            await self.writer.drain()
 
     def handle_slot_data(self, cmd, args):
         slot_data = args["slot_data"]
@@ -86,14 +140,30 @@ class WoWWotLKContext(SuperContext):
         else:
             self.send_message_to_console(f"This death brought to you by {data['source']}")
 
+        self.message_queue.put_nowait(str(self.DEATHLINK_ID) + "\n")
+
+    async def send_death(self, death_text: str = ""):
+            if self.server and self.server.socket:
+                self.send_message_to_console(death_text)
+                self.last_death_link = time.time()
+                await self.send_msgs([{
+                    "cmd": "Bounce", "tags": ["DeathLink"],
+                    "data": {
+                        "time": self.last_death_link,
+                        "source": self.player_names[self.slot],
+                        "cause": death_text
+                    }
+                }])
+
     def on_package(self, cmd, args):
         super().on_package(cmd, args)
 
         if cmd == "ReceivedItems":
             items:list = args["items"]
-            for _item in items:
-                pass
-                #TODO send items to WoW when connection to game is implemented
+            for item in items:
+                if int(item.item) <= 16:
+                    message = str(item.item) + "\n"
+                    self.message_queue.put_nowait(message)
 
             async_start(self.check_victory())
 
@@ -179,8 +249,17 @@ class WoWWotLKContext(SuperContext):
         self.cancel_autoreconnect()
         if self.server and not self.server.socket.closed:
             await self.server.socket.close()
+        if self.writer:
+            self.writer.close()
+        if self.reader:
+            self.reader.close()
+        if self.comm_server:
+            self.comm_server.close()
+            await self.comm_server.wait_closed()
         if self.server_task:
             await self.server_task
+        if self.game_comm_task:
+            await self.game_comm_task.cancel()
         while self.input_requests > 0:
             self.input_queue.put_nowait(None)
             self.input_requests -= 1
@@ -200,6 +279,7 @@ class WoWWotLKContext(SuperContext):
 async def main(args: Namespace) -> None:
     ctx = WoWWotLKContext(args.connect, args.password)
     ctx.server_task = asyncio.create_task(server_loop(ctx), name="server loop")
+    ctx.game_comm_task = asyncio.create_task(ctx.game_comm(), name="game comm")
 
     if tracker_loaded:
         ctx.run_generator()
